@@ -111,6 +111,7 @@ This restores Claude to its original state, removes the launchd agent, and delet
 | Gatekeeper blocks Claude | `xattr -cr /Applications/Claude.app` |
 | Buttons don't appear | Wait 3–5 seconds after Claude loads; try a new conversation |
 | Features disappeared after update | `launchctl list \| grep claude` — if empty, reload agent |
+| macOS Keychain prompt on every startup | Click **"Always Allow"** (not just "Allow") to grant permanent access |
 
 ---
 
@@ -162,3 +163,7 @@ bash uninstall.sh
 ```bash
 bash ~/claude-desktop-patch/restore.sh
 ```
+
+### Keychain
+
+אם macOS שואל סיסמה בכל פתיחה של Claude — לחץ **"Always Allow"** (לא "Allow").

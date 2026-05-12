@@ -56,6 +56,7 @@ bash "$INSTALL_DIR/patch.sh"
 echo ""
 
 # Load launchd agent — auto-repatches after Claude updates
+launchctl unload "$PLIST_DEST" 2>/dev/null || true
 launchctl load "$PLIST_DEST"
 echo "✅ launchd watcher active (auto-repatch after Claude updates)"
 
