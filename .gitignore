@@ -1,0 +1,6 @@
+backup/
+*.bak
+*.log
+node_modules/
+.DS_Store
+screenshots/.gitkeep
