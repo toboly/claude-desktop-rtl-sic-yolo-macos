@@ -39,6 +39,12 @@ done
 chmod +x "$INSTALL_DIR/patch.sh" "$INSTALL_DIR/restore.sh"
 echo "✅ Files copied to $INSTALL_DIR"
 
+# Install @electron/fuses locally (avoids npx which hangs on older npm versions)
+echo "⏳ Installing @electron/fuses (required to disable ASAR integrity check)..."
+cd "$INSTALL_DIR" && npm install @electron/fuses@1.8.0 --save-exact --no-audit --no-fund 2>/dev/null
+cd "$REPO_DIR"
+echo "✅ @electron/fuses installed"
+
 # Generate launchd plist with correct absolute path
 # (launchd does not support $HOME in plist files — path is filled at install time)
 sed "s|__INSTALL_DIR__|$INSTALL_DIR|g" \
