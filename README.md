@@ -29,7 +29,7 @@ Adds three features to [Claude Desktop](https://claude.ai/download) on macOS via
 > ⚠️ **Close Claude Desktop completely before running** (Quit, not just minimize)
 
 ```bash
-git clone https://github.com/yossitobol/claude-desktop-rtl-sic-yolo-macos.git
+git clone https://github.com/toboly/claude-desktop-rtl-sic-yolo-macos.git
 cd claude-desktop-rtl-sic-yolo-macos
 bash install.sh
 ```
@@ -144,7 +144,7 @@ macOS port adds:
 ### התקנה
 
 ```bash
-git clone https://github.com/yossitobol/claude-desktop-rtl-sic-yolo-macos.git
+git clone https://github.com/toboly/claude-desktop-rtl-sic-yolo-macos.git
 cd claude-desktop-rtl-sic-yolo-macos
 bash install.sh
 ```
