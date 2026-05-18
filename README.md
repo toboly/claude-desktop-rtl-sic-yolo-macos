@@ -8,7 +8,7 @@ Adds three features to [Claude Desktop](https://claude.ai/download) on macOS via
 
 | Feature | Description |
 |---------|-------------|
-| **RTL** | Auto-detects Hebrew/Arabic → right-to-left text direction in all messages |
+| **RTL** | Auto-detects Hebrew/Arabic → right-to-left text direction in all messages, with user message bubbles aligned to the right |
 | **SIC** | **S**earch **I**n **C**onversation — find any text in the current chat |
 | **YOLO** | Auto-approve permission prompts with a configurable countdown timer |
 
@@ -64,6 +64,20 @@ Claude Desktop loads its UI from `https://claude.ai` inside an Electron WebConte
 The preload scripts (`.vite/build/mainView.js`, `mainWindow.js`, etc.) run in that webview's context
 and have full DOM access — that's where the JS payload executes.
 
+### RTL Bubble Alignment (Code View)
+
+In Code view, the chat is rendered from a remote `claude.ai/epitaxy` page (not local HTML).
+Hebrew user message bubbles were stuck on the **left** side because the message row uses
+`justify-content: flex-start` by default.
+
+The patch fixes this by walking up from each `p[dir="rtl"]` element to find the
+`epitaxy-user-enter` wrapper (unique to user messages — not present on Claude's responses
+or the input box), then locating the `group/msg` container inside it and flipping
+`justify-content` to `flex-end`. This moves the bubble to the right for Hebrew messages
+while leaving English messages on the left.
+
+> In Cowork view, bubble alignment works natively — no patching needed.
+
 ---
 
 ## Auto-Repatch After Updates
@@ -112,6 +126,7 @@ This restores Claude to its original state, removes the launchd agent, and delet
 | Buttons don't appear | Wait 3–5 seconds after Claude loads; try a new conversation |
 | Features disappeared after update | `launchctl list \| grep claude` — if empty, reload agent |
 | macOS Keychain prompt on every startup | Click **"Always Allow"** (not just "Allow") to grant permanent access |
+| Changes to `full-patch.js` don't take effect | Clear Electron cache: `rm -rf ~/Library/Application\ Support/Claude/Code\ Cache/ ~/Library/Application\ Support/Claude/Cache/` |
 
 ---
 
@@ -138,7 +153,7 @@ macOS port adds:
 
 פאץ' ל-**Claude Desktop** על macOS שמוסיף שלושה פיצ'רים:
 
-- **RTL** — זיהוי אוטומטי של עברית/ערבית וכיוון הטקסט מימין לשמאל
+- **RTL** — זיהוי אוטומטי של עברית/ערבית וכיוון הטקסט מימין לשמאל, כולל יישור בועת הודעות המשתמש לצד ימין
 - **SIC** — חיפוש טקסט בתוך השיחה הנוכחית
 - **YOLO** — אישור אוטומטי של permission prompts עם countdown
 

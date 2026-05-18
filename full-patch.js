@@ -283,11 +283,55 @@
             });
         }
 
+        function alignUserBubbles() {
+            // Code view (epitaxy): walk up from p[dir="rtl"] to epitaxy-user-enter,
+            // then flip the group/msg container from justify-start to justify-end
+            document.querySelectorAll('p[dir="rtl"]').forEach(function(p) {
+                if (isInsideOurUi(p)) return;
+
+                // Walk up to find epitaxy-user-enter (user message only, NOT input box)
+                var cur = p;
+                var userEnter = null;
+                for (var i = 0; i < 10 && cur && cur !== document.body; i++) {
+                    if (cur.classList && cur.classList.contains('epitaxy-user-enter')) {
+                        userEnter = cur;
+                        break;
+                    }
+                    cur = cur.parentElement;
+                }
+                if (!userEnter) return; // Not inside a user bubble — skip
+
+                // Find the group/msg div with justify-start and flip it to flex-end
+                var divs = userEnter.getElementsByTagName('div');
+                for (var j = 0; j < divs.length; j++) {
+                    var cls = divs[j].className || '';
+                    if (typeof cls === 'string' && cls.indexOf('justify-start') !== -1 && cls.indexOf('group/msg') !== -1) {
+                        divs[j].style.setProperty('justify-content', 'flex-end', 'important');
+                        break;
+                    }
+                }
+            });
+
+            // Chat view (claude.ai web): data-testid="user-message" fallback
+            document.querySelectorAll('[data-testid="user-message"]').forEach(function(el) {
+                var p = el.parentElement;
+                while (p && p !== document.body) {
+                    var cs = getComputedStyle(p);
+                    if (cs.flexDirection === 'column' && cs.alignItems === 'flex-end') {
+                        p.style.setProperty('direction', 'ltr', 'important');
+                        break;
+                    }
+                    p = p.parentElement;
+                }
+            });
+        }
+
         function processAll() {
             processText(document);
             processContainers(document.body);
             processInput();
             forceCodeLTR(document.body);
+            alignUserBubbles();
         }
 
         function injectStyles() {
@@ -308,6 +352,8 @@
                 '#' + TOOLBAR_ID + ' button.claude-rtl-yolo-active{background:#7a2f2f;color:#fff3e8;border-color:#f59f7a;box-shadow:0 0 0 1px rgba(245,159,122,.25)}',
                 '#' + TOOLBAR_ID + '.claude-rtl-inline-dock button{height:26px;padding:0 9px;font-size:11px}',
                 '#' + TOOLBAR_ID + '.claude-rtl-inline-dock{margin-right:4px}',
+                /* RTL user bubble alignment is handled by JS in alignUserBubbles() via epitaxy-user-enter */
+                /* RTL bubble alignment handled by JS in alignUserBubbles() */
                 '#' + SEARCH_BAR_ID + '{position:fixed;left:16px;bottom:72px;z-index:2147483646;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(26,26,26,.96);border:2px solid rgba(208,208,208,.35);box-shadow:0 12px 34px rgba(0,0,0,.38)}',
                 '#' + SEARCH_BAR_ID + ' input{width:240px;max-width:50vw;background:#161616;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 10px;outline:none}',
                 '#' + SEARCH_BAR_ID + ' input:focus{border-color:#f1b36f}',
@@ -885,6 +931,7 @@
 
                 dock.appendChild(searchBtn);
                 dock.appendChild(yoloBtn);
+
             }
 
             var actionRow = null;
@@ -1000,6 +1047,7 @@
                             forceCodeLTR(r);
                         });
                         processInput();
+                        alignUserBubbles();
                     } else {
                         processAll();
                     }
