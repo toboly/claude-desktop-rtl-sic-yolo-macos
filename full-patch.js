@@ -284,31 +284,35 @@
         }
 
         function alignUserBubbles() {
-            // Code view (epitaxy): walk up from p[dir="rtl"] to epitaxy-user-enter,
-            // then flip the group/msg container from justify-start to justify-end
+            // Code view (epitaxy): 3-layer approach to keep Hebrew bubbles on the right.
+            // Layer 1: data-rtl-bubble attribute on group/msg (survives React re-renders)
+            // Layer 2: inline styles (margin-left:auto, justify-content:flex-end)
+            // Layer 3: CSS :has() rules in stylesheet (backup)
             document.querySelectorAll('p[dir="rtl"]').forEach(function(p) {
                 if (isInsideOurUi(p)) return;
+                if (p.closest && p.closest(WRITING_SEL)) return;
 
-                // Walk up to find epitaxy-user-enter (user message only, NOT input box)
-                var cur = p;
-                var userEnter = null;
+                // Walk up: find group/msg, track the child just below it
+                var cur = p.parentElement;
+                var child = p;
                 for (var i = 0; i < 10 && cur && cur !== document.body; i++) {
-                    if (cur.classList && cur.classList.contains('epitaxy-user-enter')) {
-                        userEnter = cur;
+                    var cls = cur.className || '';
+                    if (typeof cls === 'string' && cls.indexOf('group/msg') !== -1) {
+                        // Layer 1: persistent data attribute (React doesn't strip data-* it didn't create)
+                        cur.setAttribute('data-rtl-bubble', '1');
+                        // Layer 2: inline styles
+                        child.style.setProperty('margin-left', 'auto', 'important');
+                        child.style.setProperty('align-items', 'flex-end', 'important');
+                        cur.style.setProperty('justify-content', 'flex-end', 'important');
+                        // Toggle items-start → items-end on bubble wrapper (flex-col container)
+                        if (child.classList && child.classList.contains('items-start')) {
+                            child.classList.remove('items-start');
+                            child.classList.add('items-end');
+                        }
                         break;
                     }
+                    child = cur;
                     cur = cur.parentElement;
-                }
-                if (!userEnter) return; // Not inside a user bubble — skip
-
-                // Find the group/msg div with justify-start and flip it to flex-end
-                var divs = userEnter.getElementsByTagName('div');
-                for (var j = 0; j < divs.length; j++) {
-                    var cls = divs[j].className || '';
-                    if (typeof cls === 'string' && cls.indexOf('justify-start') !== -1 && cls.indexOf('group/msg') !== -1) {
-                        divs[j].style.setProperty('justify-content', 'flex-end', 'important');
-                        break;
-                    }
                 }
             });
 
@@ -352,8 +356,12 @@
                 '#' + TOOLBAR_ID + ' button.claude-rtl-yolo-active{background:#7a2f2f;color:#fff3e8;border-color:#f59f7a;box-shadow:0 0 0 1px rgba(245,159,122,.25)}',
                 '#' + TOOLBAR_ID + '.claude-rtl-inline-dock button{height:26px;padding:0 9px;font-size:11px}',
                 '#' + TOOLBAR_ID + '.claude-rtl-inline-dock{margin-right:4px}',
-                /* RTL user bubble alignment is handled by JS in alignUserBubbles() via epitaxy-user-enter */
-                /* RTL bubble alignment handled by JS in alignUserBubbles() */
+                /* Layer 1: data-rtl-bubble attribute — most reliable, set by alignUserBubbles() */
+                '[data-rtl-bubble]{justify-content:flex-end!important}',
+                '[data-rtl-bubble]>*{margin-left:auto!important;align-items:flex-end!important}',
+                /* Layer 3: CSS :has() fallback — kicks in when dir="rtl" is present */
+                '[class*="group/msg"]:has([dir="rtl"]){justify-content:flex-end!important}',
+                '[class*="group/msg"]>:has([dir="rtl"]){margin-left:auto!important;align-items:flex-end!important}',
                 '#' + SEARCH_BAR_ID + '{position:fixed;left:16px;bottom:72px;z-index:2147483646;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(26,26,26,.96);border:2px solid rgba(208,208,208,.35);box-shadow:0 12px 34px rgba(0,0,0,.38)}',
                 '#' + SEARCH_BAR_ID + ' input{width:240px;max-width:50vw;background:#161616;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 10px;outline:none}',
                 '#' + SEARCH_BAR_ID + ' input:focus{border-color:#f1b36f}',
@@ -998,6 +1006,14 @@
             processAll();
             ensureToolDock();
 
+            // Retry processAll in the first seconds — epitaxy loads content
+            // from the server AFTER init(), so early messages get missed.
+            // These retries catch any content rendered before MutationObserver fires.
+            setTimeout(function() { injectStyles(); processAll(); ensureToolDock(); }, 500);
+            setTimeout(function() { injectStyles(); processAll(); ensureToolDock(); }, 1500);
+            setTimeout(function() { injectStyles(); processAll(); ensureToolDock(); }, 3000);
+            setTimeout(function() { injectStyles(); processAll(); ensureToolDock(); }, 6000);
+
             // Input box live direction switching
             document.addEventListener('input', function(e) {
                 var t = e.target;
@@ -1051,6 +1067,7 @@
                     } else {
                         processAll();
                     }
+                    injectStyles(); // re-inject if React removed our <style>
                     if (isSearchOpen() && searchQuery) {
                         refreshSearchResults(true);
                     }

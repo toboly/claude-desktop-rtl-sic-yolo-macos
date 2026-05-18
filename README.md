@@ -70,11 +70,20 @@ In Code view, the chat is rendered from a remote `claude.ai/epitaxy` page (not l
 Hebrew user message bubbles were stuck on the **left** side because the message row uses
 `justify-content: flex-start` by default.
 
-The patch fixes this by walking up from each `p[dir="rtl"]` element to find the
-`epitaxy-user-enter` wrapper (unique to user messages — not present on Claude's responses
-or the input box), then locating the `group/msg` container inside it and flipping
-`justify-content` to `flex-end`. This moves the bubble to the right for Hebrew messages
-while leaving English messages on the left.
+The patch walks up from each `p[dir="rtl"]` element to find the `group/msg` flex container
+(no dependency on `epitaxy-user-enter`, which only exists on newly sent messages — not
+on history-loaded ones). It then applies a **3-layer approach** to survive React re-renders
+during streaming:
+
+1. **Layer 1 — `data-rtl-bubble` attribute** on the `group/msg` container. React doesn't
+   strip `data-*` attributes it didn't create, so this persists across re-renders.
+2. **Layer 2 — inline styles**: `justify-content: flex-end`, `margin-left: auto`, and
+   `align-items: flex-end` push the bubble flush-right, aligned with Claude's responses.
+3. **Layer 3 — CSS `:has()` fallback** rules in the injected stylesheet kick in if
+   inline styles are stripped.
+
+This works for both newly sent messages **and** history-loaded messages, and the bubble
+stays fixed on the right even while Claude streams a response.
 
 > In Cowork view, bubble alignment works natively — no patching needed.
 
@@ -126,13 +135,22 @@ This restores Claude to its original state, removes the launchd agent, and delet
 | Buttons don't appear | Wait 3–5 seconds after Claude loads; try a new conversation |
 | Features disappeared after update | `launchctl list \| grep claude` — if empty, reload agent |
 | macOS Keychain prompt on every startup | Click **"Always Allow"** (not just "Allow") to grant permanent access |
-| Changes to `full-patch.js` don't take effect | Clear Electron cache: `rm -rf ~/Library/Application\ Support/Claude/Code\ Cache/ ~/Library/Application\ Support/Claude/Cache/` |
+| Changes to `full-patch.js` don't take effect | Clear V8 cache: `rm -rf ~/Library/Application\ Support/Claude/Code\ Cache/ ~/Library/Application\ Support/Claude/Cache/` |
 
 ---
 
 ## Screenshots
 
 ![RTL Hebrew text direction](screenshots/rtl-demo.png)
+
+---
+
+## Documentation
+
+| File | Description |
+|------|-------------|
+| `RTL-BUBBLE-FIX.md` | Detailed technical documentation of the RTL bubble alignment fix — architecture, 3-layer approach, troubleshooting |
+| `PATCHING-RULES.md` | Complete reference for Claude Desktop ASAR injection patching — critical mistakes to avoid, architecture, file paths, risk analysis |
 
 ---
 
@@ -153,7 +171,7 @@ macOS port adds:
 
 פאץ' ל-**Claude Desktop** על macOS שמוסיף שלושה פיצ'רים:
 
-- **RTL** — זיהוי אוטומטי של עברית/ערבית וכיוון הטקסט מימין לשמאל, כולל יישור בועת הודעות המשתמש לצד ימין
+- **RTL** — זיהוי אוטומטי של עברית/ערבית וכיוון הטקסט מימין לשמאל. בועות הודעות משתמש בעברית מיושרות לימין, בקצה שבו Claude מתחיל את התשובות שלו
 - **SIC** — חיפוש טקסט בתוך השיחה הנוכחית
 - **YOLO** — אישור אוטומטי של permission prompts עם countdown
 
